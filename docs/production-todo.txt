@@ -1,0 +1,159 @@
+Kısa cevap:
+
+Geliştirme/cihazında: tek container + 2 DB yeterli ve pratiktir.
+
+Prod/staging: Çoğu durumda iki ayrı Postgres container (platform ve appdata) daha sağlıklıdır.
+
+Neden?
+
+Tek container (2 DB)
+
+✅ Basit kurulum, tek port/volume, düşük kaynak tüketimi.
+
+✅ Backup/restore kolay (tek instance).
+
+❌ Tek hata noktası: bir bakım/upgrade ikisini birden etkiler.
+
+❌ Kaynaklar ortak (shared_buffers, autovacuum, I/O); biri yüklenirse diğeri etkilenir.
+
+❌ Instance-level ayarlar tek: DB’leri farklı şekilde tune edemezsin.
+
+İki container (1 DB + 1 DB)
+
+✅ İzolasyon: farklı CPU/RAM, disk I/O, autovacuum ve parametre tuning.
+
+✅ Bağımsız bakım/upgrade, bağımsız yedekleme/geri yükleme.
+
+✅ Güvenlik/erişim ve sahiplik sınırları net (gerekiyorsa farklı VPC/host).
+
+❌ Biraz daha operasyon maliyeti (iki service, iki volume, iki backup).
+
+Not: PostgreSQL’de cross-database transaction yok; tek container da olsa iki container da olsa DB’ler arası FK/transaction yapamazsın — biz zaten uygulama seviyesinde orkestrasyon diyoruz.
+
+Benim önerim (senin repo için)
+
+Şimdi (local/dev): Tek container ile devam et (zaten env’in buna uygun).
+
+Prod’a yaklaşınca: Kullanım ayaklanınca iki ayrı container’a geç: platform-db (auth/user) ve appdata-db (form/product). Bu, beklenmedik yüklerin birbirini etkilemesini engeller ve bağımsız ölçeklemeyi açar.
+
+Geçişi kolaylaştırma ipucu
+
+Env’lerde host’u sabitle:
+
+Tek container: localhost:5432
+
+İki container’a geçince yalnızca host’u değiştir: platform-db:5432, appdata-db:5432
+Kod değişmez; sadece .env ve docker-compose güncellenir.
+
+İstersen, iki-container’lık compose ve env örneklerini hemen çıkarayım.
+
+Şunu dedin:
+
+İstersen, iki-container’lık compose ve env örneklerini hemen çıkarayım.
+
+olur
+ChatGPT:
+31s boyunca düşündüm
+
+Süper—iki ayrı Postgres container’lı kurulumun “copy-paste” hazır setini bırakıyorum. 👇
+
+1) .env.docker (sadece Docker Compose için)
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=Postgres123!
+
+# Her DB için ayrı isim ve port
+PLATFORM_DB=duoveraV2_platform
+APPDATA_DB=duoveraV2_appdata
+PLATFORM_PORT=5433
+APPDATA_PORT=5434
+
+2) docker-compose.yml (iki Postgres servisi)
+version: "3.9"
+
+services:
+  platform-db:
+    image: postgres:16-alpine
+    container_name: duovera_platform_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${PLATFORM_DB}
+    ports:
+      - "${PLATFORM_PORT}:5432"
+    volumes:
+      - pg_platform_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  appdata-db:
+    image: postgres:16-alpine
+    container_name: duovera_appdata_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${APPDATA_DB}
+    ports:
+      - "${APPDATA_PORT}:5432"
+    volumes:
+      - pg_appdata_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Opsiyonel DB UI
+  adminer:
+    image: adminer:latest
+    container_name: duovera_adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - platform-db
+      - appdata-db
+
+volumes:
+  pg_platform_data:
+  pg_appdata_data:
+
+3) Uygulamanın .env (Prisma URL’leri – host’tan bağlanıyorsan)
+PLATFORM_DATABASE_URL=postgresql://postgres:Postgres123!@localhost:5433/duoveraV2_platform?schema=public
+APPDATA_DATABASE_URL=postgresql://postgres:Postgres123!@localhost:5434/duoveraV2_appdata?schema=public
+
+
+Uygulamayı da container’a alırsan host yerine service adlarını kullan:
+
+PLATFORM_DATABASE_URL=postgresql://postgres:Postgres123!@platform-db:5432/duoveraV2_platform?schema=public
+APPDATA_DATABASE_URL=postgresql://postgres:Postgres123!@appdata-db:5432/duoveraV2_appdata?schema=public
+
+4) Çalıştırma sırası
+# DB’leri ayağa kaldır
+docker compose --env-file .env.docker up -d
+
+# (İlk sefer) Prisma client üret + migrasyonları uygula
+npm run prisma:generate:all
+npm run prisma:migrate:all
+
+5) Hızlı doğrulama
+
+Adminer: http://localhost:8080
+
+Server: localhost – DB: duoveraV2_platform (5433) veya duoveraV2_appdata (5434)
+
+User/Pass: postgres / Postgres123!
+
+Her DB’de _prisma_migrations + tablolar görünecek.
+
+6) Sık karşılaşılanlar
+
+Port çakışması → .env.docker’daki PLATFORM_PORT / APPDATA_PORT değerlerini değiştir.
+
+Eski volume’lar yüzünden “database exists” → docker compose down -v sonra up -d.
+
+Migrate shadow hatası → appdata şemasında User relation’ı kalmış olabilir; userId: String scalar kullan.

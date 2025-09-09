@@ -1,0 +1,2 @@
+CREATE DATABASE IF NOT EXISTS duoveraV2_platform;
+CREATE DATABASE IF NOT EXISTS duoveraV2_appdata;
