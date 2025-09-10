@@ -18,12 +18,12 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "prisma:platform:generate": "prisma generate --schema=prisma/platform/schema.prisma",
-    "prisma:platform:migrate": "prisma migrate dev --schema=prisma/platform/schema.prisma",
-    "prisma:appdata:generate": "prisma generate --schema=prisma/appdata/schema.prisma",
-    "prisma:appdata:migrate": "prisma migrate dev --schema=prisma/appdata/schema.prisma",
-    "prisma:generate:all": "npm run prisma:platform:generate && npm run prisma:appdata:generate",
-    "prisma:migrate:all": "npm run prisma:platform:migrate && npm run prisma:appdata:migrate"
+    "prisma:generate:platform": "prisma generate --schema=prisma/platform/schema.prisma",
+    "prisma:generate:appdata": "prisma generate --schema=prisma/appdata/schema.prisma",
+    "prisma:generate:all": "npm run prisma:generate:platform && npm run prisma:generate:appdata",
+    "prisma:migrate:platform": "prisma migrate dev --schema=prisma/platform/schema.prisma",
+    "prisma:migrate:appdata": "prisma migrate dev --schema=prisma/appdata/schema.prisma",
+    "prisma:migrate:all": "npm run prisma:migrate:platform && npm run prisma:migrate:appdata"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

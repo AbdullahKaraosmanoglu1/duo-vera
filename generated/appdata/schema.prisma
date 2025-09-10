@@ -1,0 +1,18 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../generated/appdata"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("APPDATA_DATABASE_URL")
+}
+
+model Form {
+  id        String   @id @default(uuid())
+  tenantId  String?
+  name      String // title -> name
+  schema    Json // PostgreSQL tarafında JSONB olarak saklanır
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
