@@ -24,9 +24,42 @@ services:
     container_name: duovera_adminer
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "${ADMINER_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: duovera_api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env.docker
+    environment:
+      # fallback (env_file yoksa)
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Postgres123!}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB_PLATFORM: ${PLATFORM_DB:-duoveraV2_platform}
+      POSTGRES_DB_APPDATA: ${APPDATA_DB:-duoveraV2_appdata}
+      # Prisma URL'leri
+      PLATFORM_DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-Postgres123!}@postgres:${POSTGRES_PORT:-5432}/${PLATFORM_DB:-duoveraV2_platform}?schema=public"
+      APPDATA_DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-Postgres123!}@postgres:${POSTGRES_PORT:-5432}/${APPDATA_DB:-duoveraV2_appdata}?schema=public"
+      NODE_ENV: development
+      PORT: 3000
+    ports:
+      - "4000:3000"
+    command: >
+      sh -c "
+        npx prisma generate &&
+        npx prisma migrate deploy &&
+        node dist/main.js
+      "
     restart: unless-stopped
 
 volumes:
