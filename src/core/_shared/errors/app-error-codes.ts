@@ -1,0 +1,30 @@
+// Tüm uygulama için ortak hata kodları
+// Domain ve application katmanında string enum olarak kullanılacak
+// HTTP tarafında error-mapper ile map edilecek
+
+export enum AppErrorCodes {
+  // Genel
+  UNEXPECTED_ERROR = 'UNEXPECTED_ERROR',
+  VALIDATION_ERROR = 'VALIDATION_ERROR',
+
+  // Auth
+  INVALID_CREDENTIALS = 'INVALID_CREDENTIALS',
+  ERR_EMAIL_EXISTS = 'ERR_EMAIL_EXISTS',
+  USER_NOT_FOUND = 'USER_NOT_FOUND',
+  TOKEN_EXPIRED = 'TOKEN_EXPIRED',
+  TOKEN_INVALID = 'TOKEN_INVALID',
+
+  // User
+  USER_ALREADY_EXISTS = 'USER_ALREADY_EXISTS',
+  USER_CREATION_FAILED = 'USER_CREATION_FAILED',
+  USER_UPDATE_FAILED = 'USER_UPDATE_FAILED',
+
+  // Form
+  FORM_NOT_FOUND = 'FORM_NOT_FOUND',
+  FORM_ALREADY_EXISTS = 'FORM_ALREADY_EXISTS',
+  FORM_CREATION_FAILED = 'FORM_CREATION_FAILED',
+
+  // Yetkilendirme / RBAC
+  FORBIDDEN = 'FORBIDDEN',
+  UNAUTHORIZED = 'UNAUTHORIZED',
+}

@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-
+import { CqrsModule } from '@nestjs/cqrs';
+import { AuthModule } from './modules/auth/auth.module';
+import { FormModule } from './modules/form/form.module';
+import { UserModule } from './modules/user/user.module';
+import { PrismaModule } from './modules/shared/prisma/prisma.module';
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [CqrsModule, AuthModule, FormModule, UserModule, PrismaModule],
 })
-export class AppModule {}
+export class AppModule { }
