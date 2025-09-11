@@ -1,16 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { IPasswordHasher } from 'src/core/application/auth/ports/password-hasher.port';
 import * as bcrypt from 'bcrypt';
-import { IPasswordHasher } from '../../../core/application/auth/ports/password-hasher.port';
 
 @Injectable()
 export class BcryptHasher implements IPasswordHasher {
-  private readonly saltRounds = 10;
-
-  async hash(plain: string): Promise<string> {
-    return bcrypt.hash(plain, this.saltRounds);
-  }
-
-  async compare(plain: string, hash: string): Promise<boolean> {
-    return bcrypt.compare(plain, hash);
-  }
+  hash(p: string) { return bcrypt.hash(p, 10); }
+  compare(p: string, h: string) { return bcrypt.compare(p, h); }
 }

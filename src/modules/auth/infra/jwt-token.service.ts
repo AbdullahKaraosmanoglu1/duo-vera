@@ -1,11 +1,28 @@
-import { Injectable } from '@nestjs/common';
+// jwt.token.service.ts
+import { ITokenService } from "src/core/application/auth/ports/token-service.port";
+import { JwtService } from '@nestjs/jwt';
 
-@Injectable()
-export class JwtTokenService {
-  // NOT: Gerçek JWT için @nestjs/jwt entegre et
-  sign(payload: Record<string, any>): string {
-    return Buffer.from(JSON.stringify({ payload, iat: Date.now() })).toString(
-      'base64url',
-    );
+export class JwtTokenService implements ITokenService {
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly secret: string,
+    private readonly accessTtl = '15m',
+    private readonly refreshTtl = '30d',
+  ) { }
+
+  signAccessToken(p: { sub: string; email: string }) {
+    return this.jwt.signAsync(p, { secret: this.secret, expiresIn: this.accessTtl });
+  }
+
+  // SADECE payload'ta jti var, options.jwtid YOK!
+  signRefreshToken(p: { sub: string; email: string; jti: string }) {
+    return this.jwt.signAsync(p, { secret: this.secret, expiresIn: this.refreshTtl });
+  }
+
+  verifyAccessToken(t: string) {
+    return this.jwt.verifyAsync<{ sub: string; email: string }>(t, { secret: this.secret });
+  }
+  verifyRefreshToken(t: string) {
+    return this.jwt.verifyAsync<{ sub: string; email: string; jti: string }>(t, { secret: this.secret });
   }
 }

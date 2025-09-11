@@ -1,49 +1,34 @@
-// src/modules/user/infra/prisma-user.repository.ts
 import { Injectable } from '@nestjs/common';
-import { PrismaPlatformService } from '../../shared/prisma/prisma-platform.service';
-import type {
-  IUserRepository,
-  CreateUserInput,
-} from '../../../core/application/user/ports/user-repository.port';
-import { User } from '../../../core/domain/user/user.entity';
+import { PrismaPlatformService } from 'src/modules/shared/prisma/prisma-platform.service';
+import { IUserRepository } from 'src/core/application/user/ports/user-repository.port';
 
 @Injectable()
 export class PrismaUserRepository implements IUserRepository {
-  constructor(private readonly prisma: PrismaPlatformService) {}
+  constructor(private readonly db: PrismaPlatformService) { }
 
-  private toDomain(u: any): User {
-    return new User(
-      u.id,
-      u.email,
-      u.passwordHash,
-      u.name,
-      u.createdAt,
-      u.updatedAt,
-    );
+  findById(id: string) {
+    return this.db.user.findUnique({
+      where: { id },
+      select: { id: true, email: true, name: true, createdAt: true, updatedAt: true },
+    }) as any;
   }
 
-  async findById(id: string): Promise<User | null> {
-    const u = await this.prisma.user.findUnique({ where: { id } });
-    return u ? this.toDomain(u) : null;
-  }
-
-  async findByEmail(email: string): Promise<User | null> {
-    const u = await this.prisma.user.findUnique({ where: { email } });
-    return u ? this.toDomain(u) : null;
-  }
-
-  async create(input: CreateUserInput): Promise<string> {
-    const u = await this.prisma.user.create({
-      data: {
-        email: input.email,
-        passwordHash: input.passwordHash,
-        name: input.name,
+  // ⬇️ LOGIN için hashedPassword mutlaka gelsin
+  findByEmail(email: string) {
+    return this.db.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        hashedPassword: true,   // <— kritik
+        createdAt: true,
+        updatedAt: true,
       },
-      select: { id: true },
-    });
-    return u.id;
+    }) as any;
+  }
+
+  create(data: { email: string; hashedPassword: string; name?: string | null }) {
+    return this.db.user.create({ data }) as any;
   }
 }
-// passwordHash burada saklanır, User entity'sinde değil
-// çünkü domain katmanında hash'leme yok
-// sadece repository implementasyonunda var

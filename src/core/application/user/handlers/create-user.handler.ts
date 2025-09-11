@@ -7,7 +7,7 @@ export class CreateUserHandler {
   constructor(
     private readonly users: IUserRepository,
     private readonly hasher: IPasswordHasher,
-  ) {}
+  ) { }
 
   async execute(cmd: CreateUserCommand): Promise<string> {
     const exists = await this.users.findByEmail(cmd.email);
@@ -20,7 +20,7 @@ export class CreateUserHandler {
     const hash = await this.hasher.hash(cmd.password);
     const created = await this.users.create({
       email: cmd.email,
-      passwordHash: hash,
+      hashedPassword: hash,
       name: cmd.name,
     });
     return typeof created === 'string' ? created : (created as any).id;

@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "../../generated/platform"
+  output   = "../generated/platform"
 }
 
 datasource db {
@@ -12,7 +12,7 @@ model User {
   id             String   @id @default(uuid())
   email          String   @unique
   hashedPassword String
-  name           String? // opsiyonel; drift kapanır
+  name           String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }

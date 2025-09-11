@@ -2,11 +2,11 @@ export class User {
   constructor(
     public readonly id: string,
     public email: string,
-    public passwordHash: string,
+    public hashedPassword: string,
     public name: string,
     public readonly createdAt: Date,
     public updatedAt: Date,
-  ) {}
+  ) { }
 
   // Domain davranışları
 
@@ -21,7 +21,7 @@ export class User {
   }
 
   updatePassword(newHash: string) {
-    this.passwordHash = newHash;
+    this.hashedPassword = newHash;
     this.touch();
   }
 

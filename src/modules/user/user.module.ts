@@ -1,21 +1,24 @@
 import { Module } from '@nestjs/common';
-import { SharedCqrsModule } from '../shared/cqrs/cqrs.module';
-import { AuthModule } from '../auth/auth.module'; // <-- hasher için
-import { UserController } from './http/user.controller';
+import { CqrsModule } from '@nestjs/cqrs';
+import { PrismaModule } from 'src/modules/shared/prisma/prisma.module';
+
+import { USER_REPOSITORY, PASSWORD_HASHER } from 'src/core/application/auth/ports/tokens';
 import { PrismaUserRepository } from './infra/prisma-user.repository';
-import { USER_REPOSITORY } from '../../core/application/user/ports/user-repository.port';
 
-import { CreateUserNestHandler } from './cqrs/create-user.nest-handler'; // <-- yeni sınıf
-import { GetUserByIdNestHandler } from './cqrs/get-user-by-id.nest-handler';
+// Hasher (senin class ismi neyse onu kullan)
+import { BcryptHasher } from 'src/modules/auth/infra/bcrypt.hasher';
 
-const NEST_HANDLERS = [CreateUserNestHandler, GetUserByIdNestHandler];
+// Handler
+import { CreateUserNestHandler } from './cqrs/create-user.nest-handler';
 
 @Module({
-  imports: [SharedCqrsModule, AuthModule], // <-- PASSWORD_HASHER buradan gelir
-  controllers: [UserController],
+  imports: [CqrsModule, PrismaModule],
   providers: [
-    ...NEST_HANDLERS,
-    { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
+    CreateUserNestHandler,
+    { provide: USER_REPOSITORY, useClass: PrismaUserRepository }, // <-- GEREKLİ
+    { provide: PASSWORD_HASHER, useClass: BcryptHasher },         // <-- Ekledin
   ],
+  // (opsiyonel) başka modüller kullanacaksa export et:
+  // exports: [USER_REPOSITORY, PASSWORD_HASHER],
 })
 export class UserModule { }
